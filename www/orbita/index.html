@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101523">
+  <title>Орбита</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2324a594%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M8%2015c-1-5%204-10%2012-11%200%208-5%2013-11%2013zM8%2011l-4%201-1%204%205-1m6%202-1%204-4%201%201-5M5%2019l-2%202%22%2F%3E%3Ccircle%20cx%3D%2215%22%20cy%3D%229%22%20r%3D%221.6%22%2F%3E%3C%2Fsvg%3E">
+  <link rel="stylesheet" href="styles.css?v=20261209-3">
+  <link rel="preload" as="fetch" crossorigin id="aim-search-source" href="aim-search.js?v=20261211-2">
+  <script defer src="catalog.js?v=20261209-1"></script>
+  <script defer src="orbits.js?v=20261211-2"></script>
+  <script defer src="hierarchies.js?v=20261208-25"></script>
+  <script defer src="hour-orbits.js?v=20261211-2"></script>
+  <script defer src="motion-bank.js?v=20261208-24"></script>
+  <script defer src="large-bank.js?v=20261208-25"></script>
+  <script defer src="motion-shapes.js?v=20261208-25"></script>
+  <script defer src="many-orbits.js?v=20261208-25"></script>
+  <script defer src="multi-orbits.js?v=20261209-1"></script>
+  <script defer src="physics.js?v=20261211-2"></script>
+  <script defer src="art.js?v=20261209-3"></script>
+  <script defer src="aim-controls.js?v=20261211-2"></script>
+  <script defer src="room-frames.js?v=20261211-2"></script>
+  <script defer src="room-motion.js?v=20261211-2"></script>
+  <script defer src="rooms.js?v=20261211-2"></script>
+  <script defer src="game.js?v=20261211-2"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+    <symbol id="back" viewBox="0 0 24 24"><path d="m13 6-6 6 6 6M7 12h13"/></symbol>
+    <symbol id="sliders" viewBox="0 0 24 24"><path d="M3 7h5m6 0h7M3 17h10m6 0h2"/><circle cx="11" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></symbol>
+    <symbol id="again" viewBox="0 0 24 24"><path d="M4 9a8 8 0 1 1 0 7M4 3v6h6"/></symbol>
+    <symbol id="crew" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M2 19c0-4 3-6 7-6s7 2 7 6m0-14a3 3 0 0 1 0 6m2 3c3 .5 4 2 4 5"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="m10 14 4-4m-6 3-2 2a3.5 3.5 0 0 0 5 5l4-4a3.5 3.5 0 0 0 0-5m1 0 2-2a3.5 3.5 0 0 0-5-5l-4 4a3.5 3.5 0 0 0 0 5"/></symbol>
+    <symbol id="rocket" viewBox="0 0 24 24"><path d="M8 15c-1-5 4-10 12-11 0 8-5 13-11 13zM8 11l-4 1-1 4 5-1m6 2-1 4-4 1 1-5M5 19l-2 2"/><circle cx="15" cy="9" r="1.6"/></symbol>
+  </defs></svg>
+  <main class="field" aria-label="Игровое поле">
+    <canvas id="space" width="1000" height="560" tabindex="0" aria-label="Космическое поле. Стрелки влево и вправо меняют угол, вверх и вниз — силу. Удерживай Ctrl для шага в одну десятую или Alt для шага в одну сотую. Пробел — выстрел."></canvas>
+    <header class="field-header">
+      <div class="orbit-heading">
+        <h1><button type="button" id="aim-secret" aria-haspopup="dialog" aria-controls="aim-dialog">Орбита</button></h1>
+        <p id="map-title" aria-live="polite" aria-atomic="true">Загрузка карты…</p>
+      </div>
+      <nav class="field-tools" aria-label="Управление игрой">
+        <button type="button" id="open-room" aria-label="Игра по ссылке" aria-haspopup="dialog" aria-controls="room-dialog" title="Игра по ссылке"><svg aria-hidden="true"><use href="#crew"/></svg><span>С другом</span></button>
+        <button type="button" id="open-settings" aria-label="Настройки" title="Настройки"><svg aria-hidden="true"><use href="#sliders"/></svg></button>
+        <button type="button" id="new-round" aria-label="Новая игра" title="Новая игра"><svg aria-hidden="true"><use href="#again"/></svg></button>
+      </nav>
+      <div class="hud status">
+        <div class="turn-info">
+          <span id="round-label">Раунд 01</span>
+          <span id="turn-number">Ход 01</span>
+          <strong id="turn">Комета</strong>
+        </div>
+        <div class="score" role="group" aria-label="Счёт по раундам">
+          <span class="pilot">Комета</span><b id="score" aria-label="Счёт 0 — 0">0 : 0</b><span class="pilot">Искра</span>
+        </div>
+        <p id="room-indicator" role="status" hidden></p>
+      </div>
+      <p class="hud hint" id="hint" hidden></p>
+    </header>
+    <div class="escape-layer">
+      <p class="hud" id="escape-notice" hidden><span id="escape-message">Снаряд покидает систему</span><span id="escape-time"></span></p>
+    </div>
+    <dl class="hud readings aim" aria-label="Прицел">
+      <dt>Сила</dt><dd id="power-value">33,00%</dd>
+      <dt>Угол</dt><dd id="angle-value">0,00°</dd>
+    </dl>
+    <div class="actions">
+      <button type="button" class="fire" id="fire" aria-keyshortcuts="Space">
+        <svg aria-hidden="true"><use href="#rocket"/></svg><span id="fire-label">Выстрел</span>
+      </button>
+      <dl class="hud readings flight-readings" aria-label="Показатели полёта">
+        <dt>Зум</dt><dd id="camera-zoom">100%</dd>
+        <dt>Скорость</dt><dd id="flight-speed">×1</dd>
+        <dt>Время выстрела</dt><dd id="flight-timer">0:00,0</dd>
+      </dl>
+    </div>
+    <div id="result" hidden><div><svg aria-hidden="true"><use href="#rocket"/></svg><strong id="victory"></strong><button type="button" id="play-again">Сыграть ещё</button></div></div>
+    <p id="announce" class="sr" role="status" aria-atomic="true"></p>
+  </main>
+
+  <dialog id="room-dialog" aria-labelledby="room-title">
+    <div class="dialog-head"><h2 id="room-title">Игра по ссылке</h2><button type="button" id="room-close" aria-label="Закрыть">×</button></div>
+    <div class="room-options">
+      <p id="room-description">Создай комнату и отправь ссылку другу. Вы будете стрелять по очереди, каждый со своего устройства.</p>
+      <button type="button" id="room-settings" class="room-config"><svg aria-hidden="true"><use href="#sliders"/></svg><span><strong id="room-settings-name">Настройки игры</strong><small id="room-map"></small></span></button>
+      <p id="room-lock-note">Выбери правила до создания комнаты. Они будут действовать во всех её раундах.</p>
+      <button type="button" id="room-create" class="fire">Создать комнату</button>
+      <button type="button" id="room-join" class="fire" hidden>Присоединиться</button>
+      <div id="room-invite" hidden>
+        <label for="room-link">Ссылка для друга</label>
+        <input readonly id="room-link" type="url" dir="ltr" spellcheck="false" autocomplete="off">
+        <div class="room-invite-actions">
+          <button type="button" id="room-copy" class="fire"><svg aria-hidden="true"><use href="#link"/></svg>Скопировать ссылку</button>
+          <button type="button" id="room-share" class="room-secondary" hidden>Поделиться</button>
+        </div>
+        <p id="room-copy-status" role="status"></p>
+      </div>
+      <p id="room-message" role="status" aria-atomic="true"></p>
+      <button type="button" id="room-retry" class="room-secondary" hidden>Попробовать снова</button>
+      <button type="button" id="room-local" class="room-text" hidden>Играть на одном экране</button>
+    </div>
+  </dialog>
+
+  <dialog id="aim-dialog" aria-labelledby="aim-title">
+    <div class="aim-shell">
+      <div class="dialog-head">
+        <h2 id="aim-title">Подбор выстрела</h2>
+        <form method="dialog"><button id="aim-close" type="submit" aria-label="Закрыть подбор выстрела">×</button></form>
+      </div>
+      <div class="aim-options">
+        <p class="aim-intro">Подбор ставит карту на паузу. Когда прицел готов, нажми «Выстрел». Ручная правка прицела тоже снимает паузу.</p>
+        <div class="aim-long">
+          <label for="aim-duration">Полёт дольше <input id="aim-duration" type="number" min="60" step="1" value="60" inputmode="numeric"> игровых секунд</label>
+          <button type="button" data-aim-mode="long">Подобрать долгий выстрел</button>
+        </div>
+        <div class="aim-power">
+          <button type="button" data-aim-mode="min">Минимальная сила</button>
+          <button type="button" data-aim-mode="max">Максимальная сила</button>
+          <p>Среди найденных попаданий.</p>
+        </div>
+        <button type="button" data-aim-mode="complex">Сложная орбита<small>Ищет попадание с наибольшим суммарным поворотом. Учитываются изгибы в обе стороны.</small></button>
+        <button type="button" data-aim-mode="opposite">В обратную сторону<small>Старт в секторе 90°, направленном от соперника.</small></button>
+        <button type="button" data-aim-mode="tidal">Через приливное облако<small>Подходит для любой карты с чёрной дырой.</small></button>
+      </div>
+      <p id="aim-status" role="status" aria-atomic="true"></p>
+    </div>
+  </dialog>
+
+  <dialog id="settings" aria-labelledby="settings-title">
+    <form method="dialog">
+      <div class="dialog-head"><h2 id="settings-title">Настройки</h2><button type="button" id="close-settings" aria-label="Закрыть настройки">×</button></div>
+      <div class="settings-groups">
+        <p id="room-settings-lock" hidden>Настройки этой комнаты выбраны до начала игры и действуют для обоих игроков.</p>
+        <fieldset><legend>Следы выстрелов</legend>
+          <label class="switch-row">Оставлять траектории<input type="checkbox" id="trails" checked></label>
+          <label class="switch-row">Цвет следа по силе<input type="checkbox" id="gradient" checked></label>
+        </fieldset>
+        <fieldset><legend>Осколки</legend>
+          <label class="choice-row">Число поколений
+            <select id="fragment-generations">
+              <option value="0">0 — без осколков</option>
+              <option selected>1</option>
+              <option>2</option><option>3</option><option>4</option><option>5</option>
+              <option>6</option><option>7</option><option>8</option><option>9</option><option>10</option>
+            </select>
+          </label>
+          <label class="choice-row">Осколков за раз
+            <select id="fragment-count">
+              <option value="0" selected>Как обычно</option>
+              <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+              <option>6</option><option>7</option><option>8</option><option>9</option><option>10</option>
+            </select>
+          </label>
+          <p>При одном поколении дробится только исходный снаряд. Обычно у планеты появляются 3 осколка, у чёрной дыры — 2. Выбери число, чтобы задать одинаковое количество в обоих случаях.</p>
+          <p id="fragment-limit" hidden>У одного выстрела может быть до 128 осколков в полёте одновременно, поэтому в длинных цепочках при дроблении их бывает меньше.</p>
+        </fieldset>
+        <fieldset><legend>Время полёта</legend>
+          <label class="choice-row" for="flight-limit">Предел полёта
+            <select id="flight-limit">
+              <option value="0" selected>Без ограничения</option>
+              <option value="60">1 минута</option>
+              <option value="180">3 минуты</option>
+              <option value="600">10 минут</option>
+            </select>
+          </label>
+          <label class="switch-row"><span>Сохранять ускорение осколков<small>По умолчанию при появлении или исчезновении осколка скорость игры возвращается к ×1. Включи, чтобы ускорение продолжалось.</small></span><input type="checkbox" id="keepFragmentSpeed"></label>
+          <p>Скорость удваивается каждые 10 секунд реального полёта. Новый выстрел начинается с ×1. Предел полёта задан в игровом времени.</p>
+          <p>При зуме 50% игра начинает проверять, вернутся ли снаряд и его осколки. Вокруг улетающих снарядов появляется золотая обводка. Тонкий пунктир соединяет их с таймером у края поля. Каждый новый отмеченный снаряд добавляет 2 секунды к общему таймеру, максимум до 10. Когда время выйдет, вся отмеченная группа исчезнет. За остальными камера продолжит следить вплоть до зума 1%.</p>
+        </fieldset>
+        <fieldset><legend>Карта раунда</legend>
+          <label class="switch-row">Подвижные планеты<input type="checkbox" id="moving" checked></label>
+          <label class="choice-row" for="body-count">Число подвижных планет
+            <select id="body-count"><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option>
+              <option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option>
+            </select>
+          </label>
+          <label class="choice-row" id="orbit-row" for="orbit">Орбита планет<select id="orbit"><option value="random" selected>Случайная</option></select></label>
+          <label class="choice-row" id="orbit-index-row" for="orbit-index" hidden>Номер орбиты
+            <input type="number" id="orbit-index" inputmode="numeric" min="1" step="1" placeholder="Случайный">
+          </label>
+          <p id="current-orbit" hidden></p>
+          <p id="orbit-error" role="alert" hidden></p>
+          <div id="catalog-info">
+            <p id="catalog-size"></p>
+            <p>Для игры подходят орбиты, на которых между планетами остаётся просвет даже в момент самого тесного сближения.</p>
+          </div>
+          <p id="generated-map-info" hidden>Игра собирает систему из меньшей, заменяя планеты вращающимися парами. Например, для 10 планет она сначала пробует разделить одну из девяти, затем две из восьми. В последней попытке все планеты расставляются сразу. Если ни одна схема не подошла, поиск начинается заново. Игра проверяет скорость, границы поля и просвет между планетами на игровой час вперёд.</p>
+          <p>На неподвижной карте планета закрывает прямой путь между кораблями. Подвижные планеты притягивают друг друга даже во время прицеливания. Изменение карты начинает новый раунд.</p>
+        </fieldset>
+        <fieldset><legend>Чёрная дыра</legend>
+          <label class="switch-row"><span>Добавлять дыру на карту<small>Базовое притяжение в 10 раз сильнее, чем у самой массивной планеты.</small></span><input type="checkbox" id="holes"></label>
+          <label class="switch-row"><span>Вращение<small>Лети по стрелкам для разгона, навстречу им — для торможения.</small></span><input type="checkbox" id="holeSpin" checked disabled></label>
+          <label class="switch-row"><span>Пульсация<small>Чем шире светящееся кольцо, тем сильнее притяжение.</small></span><input type="checkbox" id="holePulse" checked disabled></label>
+          <label class="switch-row"><span>Приливный разрыв<small>При близком пролёте снаряд распадается на осколки, если остались поколения. Попадание в тёмный центр поглощает снаряд.</small></span><input type="checkbox" id="holeTides" checked disabled></label>
+        </fieldset>
+        <details class="control-help"><summary>Управление</summary>
+          <p>Стрелки ← → меняют угол, ↑ ↓ меняют силу. Нажми пробел, чтобы выстрелить.</p>
+          <table class="key-steps">
+            <caption class="sr">Шаг прицеливания за одно нажатие</caption>
+            <thead><tr><th scope="col">Нажатие</th><th scope="col">Угол</th><th scope="col">Сила</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Стрелка</th><td>1°</td><td>1%</td></tr>
+              <tr><th scope="row"><kbd>Ctrl</kbd> + стрелка</th><td>0,1°</td><td>0,1%</td></tr>
+              <tr><th scope="row"><kbd>Alt</kbd> + стрелка</th><td>0,01°</td><td>0,01%</td></tr>
+            </tbody>
+          </table>
+          <p>Мышью или пальцем нажми на поле для прицела. Тяни дальше от корабля или ближе к нему, чтобы менять силу.</p>
+        </details>
+      </div>
+      <div class="dialog-actions">
+        <a class="home-link" href="/"><svg aria-hidden="true"><use href="#back"/></svg>На старт</a>
+        <button class="fire" id="apply" type="submit">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

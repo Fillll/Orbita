@@ -1,0 +1,12 @@
+.env
+.env.*
+*.pem
+*.key
+/rooms/
+/state/
+/private/
+node_modules/
+__pycache__/
+test-results/
+playwright-report/
+.DS_Store
